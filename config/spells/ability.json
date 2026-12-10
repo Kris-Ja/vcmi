@@ -93,7 +93,7 @@
 								"val" : -10,
 								"type" : "STACK_HEALTH",
 								"valueType" : "PERCENT_TO_ALL",
-								"duration" : "N_TURNS"
+								"duration" : "PERMANENT"
 							}
 						}
 					}
@@ -101,7 +101,8 @@
 			}
 		},
 		"flags" : {
-			"negative": true
+			"negative": true,
+			"persistent": true
 		},
 		"targetCondition" : {
 			"noneOf" : {
