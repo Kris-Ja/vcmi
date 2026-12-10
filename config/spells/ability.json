@@ -84,7 +84,7 @@
 						"battleLogPlural" : "@core.genrltxt.562",
 						"bonus" : {
 							"poison" : {
-								"val" : 30,
+								"val" : 50,
 								"type" : "POISON",
 								"valueType" : "AT_LEAST",
 								"duration" : "N_TURNS"
