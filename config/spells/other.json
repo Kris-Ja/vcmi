@@ -465,13 +465,6 @@
 						"healLevel":"heal",
 						"healPower":"permanent",
 						"optional":true
-					},
-					"cure":{
-						"type":"dispel",
-						"optional":true,
-						"dispelNegative":true,
-						"dispelNeutral":false,
-						"dispelPositive":false
 					}
 				},
 				"range" : "0"
