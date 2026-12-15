@@ -286,6 +286,12 @@ void CStack::spendMana(ServerCallback * server, const int spellCost) const
 	server->apply(ssp);
 }
 
+void CStack::invalidateChildrenNodes(int32_t changeCounter)
+{
+	CBonusSystemNode::invalidateChildrenNodes(changeCounter);
+	health.capFirstUnitHealthTaken(); // maxHealth could have changed
+}
+
 void CStack::postDeserialize(const CArmedInstance * army)
 {
 	if(slot == SlotID::COMMANDER_SLOT_PLACEHOLDER)

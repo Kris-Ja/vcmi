@@ -111,6 +111,9 @@ public:
 	void damage(int64_t & amount);
 	HealInfo heal(int64_t & amount, EHealLevel level, EHealPower power);
 
+	// caps first unit HP to be at least 1 (called on maxHealth change)
+	void capFirstUnitHealthTaken();
+
 	int32_t getCount() const;
 	int32_t getFirstHPleft() const;
 	int32_t getResurrected() const;
@@ -130,7 +133,7 @@ private:
 	void setFromTotal(const int64_t totalHealth);
 	const battle::Unit * owner;
 
-	int32_t firstHPleft;
+	int32_t firstUnitHealthTaken;
 	int32_t fullUnits;
 	int32_t resurrected;
 };
