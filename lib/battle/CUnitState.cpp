@@ -185,7 +185,7 @@ CHealth::CHealth(const battle::Unit * Owner):
 CHealth & CHealth::operator=(const CHealth & other)
 {
 	//do not change owner
-	firstHPleft = other.firstHPleft;
+	firstUnitHealthTaken = other.firstUnitHealthTaken;
 	fullUnits = other.fullUnits;
 	resurrected = other.resurrected;
 	return *this;
@@ -194,8 +194,7 @@ CHealth & CHealth::operator=(const CHealth & other)
 void CHealth::init()
 {
 	reset();
-	fullUnits = owner->unitBaseAmount() > 1 ? owner->unitBaseAmount() - 1 : 0;
-	firstHPleft = owner->unitBaseAmount() > 0 ? owner->getMaxHealth() : 0;
+	fullUnits = owner->unitBaseAmount() - 1;
 }
 
 void CHealth::addResurrected(int32_t amount)
@@ -206,7 +205,7 @@ void CHealth::addResurrected(int32_t amount)
 
 int64_t CHealth::available() const
 {
-	return static_cast<int64_t>(firstHPleft) + owner->getMaxHealth() * fullUnits;
+	return static_cast<int64_t>(owner->getMaxHealth()) * (fullUnits + 1) - firstUnitHealthTaken;
 }
 
 int64_t CHealth::total() const
@@ -218,35 +217,16 @@ void CHealth::damage(int64_t & amount)
 {
 	const int32_t oldCount = getCount();
 
-	const bool withKills = amount >= firstHPleft;
-
-	if(withKills)
-	{
-		int64_t totalHealth = available();
-		if(amount > totalHealth)
-			amount = totalHealth;
-		totalHealth -= amount;
-		if(totalHealth <= 0)
-		{
-			fullUnits = 0;
-			firstHPleft = 0;
-		}
-		else
-		{
-			setFromTotal(totalHealth);
-		}
-	}
-	else
-	{
-		firstHPleft -= static_cast<int32_t>(amount);
-	}
+	int64_t totalHealth = available();
+	vstd::amin(amount, totalHealth);
+	totalHealth -= amount;
+	setFromTotal(totalHealth);
 
 	addResurrected(getCount() - oldCount);
 }
 
 HealInfo CHealth::heal(int64_t & amount, EHealLevel level, EHealPower power)
 {
-	const int32_t unitHealth = owner->getMaxHealth();
 	const int32_t oldCount = getCount();
 
 	int64_t maxHeal = std::numeric_limits<int64_t>::max();
@@ -254,7 +234,7 @@ HealInfo CHealth::heal(int64_t & amount, EHealLevel level, EHealPower power)
 	switch(level)
 	{
 	case EHealLevel::HEAL:
-		maxHeal = std::max(0, unitHealth - firstHPleft);
+		maxHeal = firstUnitHealthTaken;
 		break;
 	case EHealLevel::RESURRECT:
 		maxHeal = total() - available();
@@ -283,34 +263,42 @@ HealInfo CHealth::heal(int64_t & amount, EHealLevel level, EHealPower power)
 	return HealInfo(amount, getCount() - oldCount);
 }
 
+void CHealth::capFirstUnitHealthTaken()
+{
+	vstd::amin(firstUnitHealthTaken, owner->getMaxHealth() - 1);
+}
+
 void CHealth::setFromTotal(const int64_t totalHealth)
 {
 	const int32_t unitHealth = owner->getMaxHealth();
-	firstHPleft = totalHealth % unitHealth;
+	firstUnitHealthTaken = unitHealth - (totalHealth % unitHealth);
 	fullUnits = static_cast<int32_t>(totalHealth / unitHealth);
 
-	if(firstHPleft == 0 && fullUnits >= 1)
+	if(firstUnitHealthTaken == unitHealth)
 	{
-		firstHPleft = unitHealth;
+		firstUnitHealthTaken = 0;
 		fullUnits -= 1;
 	}
 }
 
 void CHealth::reset()
 {
-	fullUnits = 0;
-	firstHPleft = 0;
+	fullUnits = -1;
+	firstUnitHealthTaken = 0;
 	resurrected = 0;
 }
 
 int32_t CHealth::getCount() const
 {
-	return fullUnits + (firstHPleft > 0 ? 1 : 0);
+	return fullUnits + 1;
 }
 
 int32_t CHealth::getFirstHPleft() const
 {
-	return firstHPleft;
+	if(fullUnits == -1)
+		return 0;
+
+	return owner->getMaxHealth() - firstUnitHealthTaken;
 }
 
 int32_t CHealth::getResurrected() const
@@ -333,7 +321,7 @@ void CHealth::takeResurrected(bool keepLastUnit)
 
 void CHealth::serializeJson(JsonSerializeFormat & handler)
 {
-	handler.serializeInt("firstHPleft", firstHPleft, 0);
+	handler.serializeInt("firstUnitHealthTaken", firstUnitHealthTaken, 0);
 	handler.serializeInt("fullUnits", fullUnits, 0);
 	handler.serializeInt("resurrected", resurrected, 0);
 }

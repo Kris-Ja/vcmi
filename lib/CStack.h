@@ -106,4 +106,6 @@ public:
 
 private:
 	const BattleInfo * battle; //do not serialize
+
+	void invalidateChildrenNodes(int32_t changeCounter) override;
 };
